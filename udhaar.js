@@ -58,18 +58,18 @@
           : "";
 
       return `<tr>
-    <td><strong>${escapeHtml(c.name)}</strong></td>
-    <td>${escapeHtml(c.phone || "—")}</td>
-    <td><strong>${money(due)}</strong></td>
-    <td>
-      <div class="row-actions">
-        <button class="row-action" data-history="${c.id}">History</button>
-        <button class="row-action" data-repay="${c.id}"
-          ${due <= 0 ? "disabled" : ""}>Receive payment</button>
-        ${whatsappButton}
-      </div>
-    </td>
-  </tr>`;
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td>${escapeHtml(c.phone || "—")}</td>
+        <td><strong>${money(due)}</strong></td>
+        <td>
+          <div class="row-actions">
+            <button class="row-action" data-history="${c.id}">History</button>
+            <button class="row-action" data-repay="${c.id}"
+              ${due <= 0 ? "disabled" : ""}>Receive payment</button>
+            ${whatsappButton}
+          </div>
+        </td>
+      </tr>`;
     }).join("");
 
     if (selectedCustomerId) renderHistory(selectedCustomerId);
@@ -80,6 +80,9 @@
     if (!customer) return;
 
     selectedCustomerId = customerId;
+
+    // Enable PDF download after a customer is selected.
+    $("downloadUdhaarPdf").disabled = false;
 
     const entries = db.ledger
       .filter(x => x.customerId === customerId)
@@ -107,6 +110,179 @@
         </tr>
       `).join("")
       : `<tr><td colspan="4">No transactions yet.</td></tr>`;
+  }
+
+  // Generate a printable customer Udhaar statement.
+  function downloadUdhaarStatement() {
+    if (!selectedCustomerId) {
+      return toast("Select a customer first.");
+    }
+
+    const customer = db.customers.find(
+      c => c.id === selectedCustomerId
+    );
+
+    if (!customer) return;
+
+    const entries = db.ledger
+      .filter(x => x.customerId === selectedCustomerId)
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    const due = balance(selectedCustomerId);
+
+    const escape = value =>
+      String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+
+    const rows = entries.map(x => `
+      <tr>
+        <td>${escape(dateTime(x.date))}</td>
+        <td>${x.type === "credit" ? "Credit sale" : "Repayment"}</td>
+        <td>${escape(x.details || "Transaction")}</td>
+        <td class="amount ${x.type === "credit" ? "credit" : "payment"}">
+          ${x.type === "credit" ? "+" : "−"}${escape(money(x.amount))}
+        </td>
+      </tr>
+    `).join("");
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      return toast("Allow pop-ups to download the statement.");
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Udhaar Statement - ${escape(customer.name)}</title>
+
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            color: #222;
+          }
+
+          h1 {
+            color: #176b45;
+            margin-bottom: 5px;
+          }
+
+          h2 {
+            margin-top: 30px;
+          }
+
+          .subtitle {
+            color: #666;
+          }
+
+          .summary {
+            background: #f1f7f3;
+            padding: 18px;
+            margin: 25px 0;
+            border-radius: 8px;
+          }
+
+          .balance {
+            font-size: 25px;
+            font-weight: bold;
+            color: #176b45;
+          }
+
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+          }
+
+          th, td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            font-size: 13px;
+          }
+
+          th {
+            background: #f3f5f4;
+          }
+
+          .amount {
+            font-weight: bold;
+          }
+
+          .credit {
+            color: #b45309;
+          }
+
+          .payment {
+            color: #15803d;
+          }
+
+          .footer {
+            margin-top: 35px;
+            color: #777;
+            font-size: 12px;
+          }
+
+          @media print {
+            body {
+              margin: 15mm;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+        <h1>DukaanMitra</h1>
+        <p class="subtitle">Customer Udhaar Statement</p>
+
+        <div class="summary">
+          <h2>${escape(customer.name)}</h2>
+          <p>Phone: ${escape(customer.phone || "Not provided")}</p>
+          <p>Statement date: ${escape(new Date().toLocaleDateString("en-IN"))}</p>
+          <p>Outstanding balance</p>
+          <div class="balance">${escape(money(due))}</div>
+        </div>
+
+        <h2>Transaction History</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Details</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows || '<tr><td colspan="4">No transactions found.</td></tr>'}
+          </tbody>
+        </table>
+
+        <div class="footer">
+          Generated by DukaanMitra AI.
+          This statement reflects transactions recorded in the application.
+        </div>
+
+        <script>
+          window.onload = () => {
+            window.print();
+          };
+        <\/script>
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
   }
 
   function populateCustomers() {
@@ -301,6 +477,11 @@
 
     const repayButton = e.target.closest("[data-repay]");
     if (repayButton) openRepayment(repayButton.dataset.repay);
+
+    // Download the selected customer's statement.
+    if (e.target.closest("#downloadUdhaarPdf")) {
+      downloadUdhaarStatement();
+    }
   });
 
   $("udhaarSearch").addEventListener("input", renderUdhaar);
