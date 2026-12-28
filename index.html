@@ -27,6 +27,7 @@
         <button class="nav-item active" data-page="overview"><i class="icon icon-grid"></i><span>Overview</span></button>
         <button class="nav-item" data-page="inventory"><i class="icon icon-box"></i><span>Inventory</span><span class="nav-count" id="inventoryNavCount">0</span></button>
         <button class="nav-item" data-page="sales"><i class="icon icon-receipt"></i><span>Sales</span></button>
+        <button class="nav-item" data-page="udhaar"><i class="icon icon-wallet"></i><span>Udhaar Khata</span></button>
         <button class="nav-item" data-page="assistant"><i class="icon icon-spark"></i><span>AI Assistant</span><span class="new-pill">NEW</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -68,7 +69,7 @@
 
         <div class="stat-grid">
           <article class="stat-card revenue-card">
-            <div class="stat-top"><span class="stat-label">Today's revenue</span><span class="stat-icon green"><i class="icon icon-trending"></i></span></div>
+            <div class="stat-top"><span class="stat-label">Today's sales</span><span class="stat-icon green"><i class="icon icon-trending"></i></span></div>
             <div class="stat-value" id="todayRevenue">₹0</div>
             <div class="stat-foot"><span class="trend positive">↗ Live total</span><span>From recorded sales</span></div>
             <div class="sparkline"><span style="height:28%"></span><span style="height:42%"></span><span style="height:35%"></span><span style="height:58%"></span><span style="height:46%"></span><span style="height:75%"></span><span style="height:64%"></span><span style="height:92%"></span><span style="height:72%"></span><span style="height:100%"></span><span style="height:84%"></span><span style="height:100%"></span></div>
@@ -90,10 +91,22 @@
           </article>
         </div>
 
+                <div class="stat-grid">
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-label">Money collected today</span></div>
+            <div class="stat-value" id="moneyCollected">₹0</div>
+            <div class="stat-foot"><span>Cash + UPI + repayments</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-label">Udhaar outstanding</span></div>
+            <div class="stat-value" id="dashboardUdhaar">₹0</div>
+            <div class="stat-foot"><span>Pending customer payments</span></div>
+          </article>
+        </div>
         <div class="content-grid">
           <article class="panel sales-panel">
             <div class="panel-heading"><div><h2>Sales overview</h2><p class="muted">Your store's activity over the last 7 days</p></div><span class="period-chip">THIS WEEK <i class="icon icon-chevron"></i></span></div>
-            <div class="chart-summary"><strong id="weekRevenue">₹0</strong><span class="muted">Total recorded revenue</span></div>
+            <div class="chart-summary"><strong id="weekRevenue">₹0</strong><span class="muted">Total sales</span></div>
             <div class="chart" id="salesChart" aria-label="Sales chart"></div>
             <div class="chart-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           </article>
@@ -129,6 +142,25 @@
         <article class="panel sales-list-panel"><div class="panel-heading"><div><h2>All transactions</h2><p class="muted">A complete record of your sales</p></div><div class="search-box small-search"><i class="icon icon-search"></i><input id="salesSearch" placeholder="Search sales..." /></div></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>DATE & TIME</th><th>QUANTITY</th><th>UNIT PRICE</th><th>REVENUE</th><th>GROSS PROFIT</th></tr></thead><tbody id="salesBody"></tbody></table></div><div class="empty-state hidden" id="salesEmpty"><div class="empty-icon"><i class="icon icon-receipt"></i></div><strong>No sales yet</strong><p>Record your first sale to see it here.</p></div></article>
       </section>
 
+            <section class="page" id="page-udhaar">
+        <div class="page-heading">
+          <div><div class="eyebrow">CUSTOMER CREDIT MANAGEMENT</div><h1>Udhaar Khata</h1><p class="muted">Track customer credit, repayments, and outstanding balances.</p></div>
+          <button class="button button-primary" type="button" data-add-customer>+ Add customer</button>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>Total outstanding</span><strong id="udhaarOutstanding">₹0</strong><small>Amount customers owe</small></article>
+          <article class="stat-card"><span>Credit customers</span><strong id="udhaarCustomerCount">0</strong><small>Customers with outstanding dues</small></article>
+        </div>
+        <article class="panel">
+          <div class="panel-heading"><div><h2>Customer balances</h2><p class="muted">All registered customers and their dues</p></div><input id="udhaarSearch" placeholder="Search customers..." /></div>
+          <div class="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>PHONE</th><th>OUTSTANDING</th><th>ACTIONS</th></tr></thead><tbody id="udhaarCustomersBody"></tbody></table></div>
+          <div class="empty-state hidden" id="udhaarEmpty"><strong>No customers yet</strong><p>Add a customer to start tracking credit.</p></div>
+        </article>
+        <article class="panel" id="udhaarHistoryPanel">
+          <div class="panel-heading"><div><h2 id="udhaarHistoryTitle">Customer transaction history</h2><p class="muted" id="udhaarHistoryHint">Select a customer and choose History to see their transactions.</p></div></div>
+          <div class="table-wrap"><table><thead><tr><th>DATE</th><th>TYPE</th><th>DETAILS</th><th>AMOUNT</th></tr></thead><tbody id="udhaarHistoryBody"></tbody></table></div>
+        </article>
+      </section>
       <section class="page" id="page-assistant">
         <div class="page-heading"><div><div class="eyebrow">A LITTLE HELP, A LOT OF CLARITY</div><h1>Your business assistant</h1><p class="muted">Ask in your language. Get answers from your shop's actual numbers.</p></div><div class="assistant-status"><span></span> Ready to help</div></div>
         <div class="assistant-layout">
@@ -155,10 +187,35 @@
 
   <div class="modal-backdrop hidden" id="saleModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle"><div class="modal-heading"><div><span class="eyebrow">CHECKOUT</span><h2 id="saleModalTitle">Record a sale</h2></div><button class="icon-button close-modal" data-close="saleModal" aria-label="Close">×</button></div>
-      <form id="saleForm"><label>Select product<select id="saleProduct" required></select></label><div class="form-grid"><label>Quantity sold<input id="saleQty" type="number" min="1" step="1" required value="1"></label><label>Selling price / unit (₹)<input id="salePrice" type="number" min="0" step="0.01" required></label></div><div class="sale-preview"><span>Estimated sale total</span><strong id="saleTotalPreview">₹0</strong></div><p class="form-hint" id="saleStockHint">Available stock: —</p><div class="modal-actions"><button type="button" class="button button-quiet" data-close="saleModal">Cancel</button><button type="submit" class="button button-primary">Complete sale</button></div></form>
+      <form id="saleForm"><label>Select product<select id="saleProduct" required></select></label><div class="form-grid"><label>Quantity sold<input id="saleQty" type="number" min="1" step="1" required value="1"></label><label>Selling price / unit (₹)<input id="salePrice" type="number" min="0" step="0.01" required></label></div>        <label>Payment method<select id="salePaymentMethod"><option value="cash">Cash</option><option value="upi">UPI</option><option value="credit">Udhaar (credit)</option></select></label>
+        <label id="saleCustomerWrap" class="hidden">Select customer<select id="saleCustomer"></select></label>
+        <div class="sale-preview"><span>Estimated sale total</span><strong id="saleTotalPreview">₹0</strong></div><p class="form-hint" id="saleStockHint">Available stock: —</p><div class="modal-actions"><button type="button" class="button button-quiet" data-close="saleModal">Cancel</button><button type="submit" class="button button-primary">Complete sale</button></div></form>
     </div>
   </div>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop hidden" id="customerModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-heading"><div><span class="eyebrow">CUSTOMER DETAILS</span><h2>Add customer</h2></div><button class="icon-button close-modal" data-close="customerModal" aria-label="Close">×</button></div>
+      <form id="customerForm">
+        <label>Customer name<input id="customerName" type="text" maxlength="80" required placeholder="Enter customer name"></label>
+        <label>Phone number <span class="muted">(optional)</span><input id="customerPhone" type="tel" maxlength="15" placeholder="Enter phone number"></label>
+        <div class="modal-actions"><button type="button" class="button button-quiet" data-close="customerModal">Cancel</button><button type="submit" class="button button-primary">Save customer</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop hidden" id="repaymentModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-heading"><div><span class="eyebrow">RECORD REPAYMENT</span><h2>Receive payment</h2></div><button class="icon-button close-modal" data-close="repaymentModal" aria-label="Close">×</button></div>
+      <form id="repaymentForm">
+        <input id="repaymentCustomerId" type="hidden">
+        <p id="repaymentCustomerLabel" class="muted"></p>
+        <label>Payment amount (₹)<input id="repaymentAmount" type="number" min="0.01" step="0.01" required></label>
+        <label>Payment method<select id="repaymentMethod"><option value="cash">Cash</option><option value="upi">UPI</option></select></label>
+        <div class="modal-actions"><button type="button" class="button button-quiet" data-close="repaymentModal">Cancel</button><button type="submit" class="button button-primary">Save repayment</button></div>
+      </form>
+    </div>
+  </div>
+    <div class="toast" id="toast" role="status"></div>
   <script src="script.js"></script>
+  <script src="udhaar.js"></script>
 </body>
 </html>

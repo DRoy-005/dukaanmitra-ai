@@ -1,0 +1,337 @@
+
+/* DukaanMitra AI - Udhaar Khata */
+(() => {
+  "use strict";
+
+  // Preserve existing shop data and migrate older records safely.
+  db.customers ||= [];
+  db.ledger ||= [];
+  db.sales ||= [];
+
+  if (!localStorage.getItem(STORE_KEY)) save();
+  else save();
+
+  let selectedCustomerId = null;
+
+  const balance = (customerId) =>
+    db.ledger
+      .filter(x => x.customerId === customerId)
+      .reduce((total, x) =>
+        total + (x.type === "credit" ? Number(x.amount) : -Number(x.amount)), 0);
+
+  const outstanding = () =>
+    db.customers.reduce((total, c) => total + balance(c.id), 0);
+
+  const paymentLabel = method =>
+    method === "credit" ? "Udhaar" :
+    method === "upi" ? "UPI" : "Cash";
+
+  function renderUdhaar() {
+    const customers = db.customers;
+    const query = ($("udhaarSearch")?.value || "").toLowerCase();
+
+    $("udhaarOutstanding").textContent = money(outstanding());
+    $("udhaarCustomerCount").textContent =
+      customers.filter(c => balance(c.id) > 0).length;
+
+    const rows = customers.filter(c =>
+      c.name.toLowerCase().includes(query) ||
+      (c.phone || "").includes(query)
+    );
+
+    $("udhaarEmpty").classList.toggle("hidden", rows.length !== 0);
+
+    $("udhaarCustomersBody").innerHTML = rows.map(c => {
+      const due = balance(c.id);
+
+      return `<tr>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td>${escapeHtml(c.phone || "—")}</td>
+        <td><strong>${money(due)}</strong></td>
+        <td>
+          <div class="row-actions">
+            <button class="row-action" data-history="${c.id}">History</button>
+            <button class="row-action" data-repay="${c.id}"
+              ${due <= 0 ? "disabled" : ""}>Receive payment</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+
+    if (selectedCustomerId) renderHistory(selectedCustomerId);
+  }
+
+  function renderHistory(customerId) {
+    const customer = db.customers.find(c => c.id === customerId);
+    if (!customer) return;
+
+    selectedCustomerId = customerId;
+
+    const entries = db.ledger
+      .filter(x => x.customerId === customerId)
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    $("udhaarHistoryTitle").textContent =
+      `${customer.name} — ${money(balance(customerId))} due`;
+
+    $("udhaarHistoryHint").textContent =
+      `${customer.phone || "No phone number"} · Transaction history`;
+
+    $("udhaarHistoryBody").innerHTML = entries.length
+      ? entries.map(x => `
+        <tr>
+          <td>${dateTime(x.date)}</td>
+          <td>
+            <span class="status-pill ${x.type === "credit" ? "low" : "healthy"}">
+              ${x.type === "credit" ? "Credit sale" : "Repayment"}
+            </span>
+          </td>
+          <td>${escapeHtml(x.details || (x.type === "credit" ? "Purchase on credit" : "Payment received"))}
+            ${x.method ? `<small>${paymentLabel(x.method)}</small>` : ""}
+          </td>
+          <td><strong>${x.type === "credit" ? "+" : "−"}${money(x.amount)}</strong></td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="4">No transactions yet.</td></tr>`;
+  }
+
+  function populateCustomers() {
+    $("saleCustomer").innerHTML = db.customers.length
+      ? db.customers.map(c =>
+          `<option value="${c.id}">${escapeHtml(c.name)} — ${money(balance(c.id))} due</option>`
+        ).join("")
+      : '<option value="">No customers registered</option>';
+  }
+
+  function openRepayment(customerId) {
+    const c = db.customers.find(x => x.id === customerId);
+    if (!c) return;
+
+    const due = balance(customerId);
+    if (due <= 0) return toast("This customer has no outstanding balance.");
+
+    $("repaymentCustomerId").value = customerId;
+    $("repaymentCustomerLabel").textContent =
+      `${c.name} · Outstanding: ${money(due)}`;
+    $("repaymentAmount").value = due;
+    $("repaymentAmount").max = due;
+
+    openModal("repaymentModal");
+  }
+
+  // Register a customer.
+  $("customerForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const name = $("customerName").value.trim();
+    const phone = $("customerPhone").value.trim();
+
+    if (!name) return toast("Enter a customer name.");
+
+    if (phone && !/^[+0-9\s-]{7,15}$/.test(phone))
+      return toast("Enter a valid phone number.");
+
+    const duplicate = phone &&
+      db.customers.some(c => c.phone === phone);
+
+    if (duplicate)
+      return toast("A customer with this phone number already exists.");
+
+    db.customers.push({
+      id: uid(),
+      name,
+      phone,
+      createdAt: new Date().toISOString()
+    });
+
+    save();
+    $("customerForm").reset();
+    closeModal("customerModal");
+    renderUdhaar();
+    toast("Customer added successfully!");
+  });
+
+  // Record a repayment.
+  $("repaymentForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const customerId = $("repaymentCustomerId").value;
+    const amount = Number($("repaymentAmount").value);
+    const method = $("repaymentMethod").value;
+    const due = balance(customerId);
+
+    if (!Number.isFinite(amount) || amount <= 0)
+      return toast("Enter a valid payment amount.");
+
+    if (amount > due + 0.001)
+      return toast(`Maximum outstanding amount is ${money(due)}.`);
+
+    db.ledger.push({
+      id: uid(),
+      customerId,
+      type: "payment",
+      amount,
+      method,
+      details: "Payment received",
+      date: new Date().toISOString()
+    });
+
+    save();
+    closeModal("repaymentModal");
+    render();
+    renderUdhaar();
+    toast("Repayment recorded successfully!");
+  });
+
+  // Capture the sale before the original handler to avoid duplicate sales.
+  $("saleForm").addEventListener("submit", e => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const product = db.products.find(
+      p => p.id === $("saleProduct").value
+    );
+
+    const qty = Number($("saleQty").value);
+    const price = Number($("salePrice").value);
+    const method = $("salePaymentMethod").value;
+    const customerId = $("saleCustomer").value;
+
+    if (!product)
+      return toast("Add available stock before recording a sale.");
+
+    if (!Number.isInteger(qty) || qty < 1 || qty > product.qty)
+      return toast(`Only ${product.qty} units are available.`);
+
+    if (!Number.isFinite(price) || price < 0)
+      return toast("Enter a valid selling price.");
+
+    if (!["cash", "upi", "credit"].includes(method))
+      return toast("Select a valid payment method.");
+
+    let customer = null;
+
+    if (method === "credit") {
+      customer = db.customers.find(c => c.id === customerId);
+
+      if (!customer)
+        return toast("Add or select a customer for Udhaar.");
+    }
+
+    const total = qty * price;
+    const profit = qty * (price - product.buy);
+    const date = new Date().toISOString();
+    const saleId = uid();
+
+    db.sales.push({
+      id: saleId,
+      productId: product.id,
+      product: product.name,
+      qty,
+      price,
+      buy: product.buy,
+      total,
+      profit,
+      date,
+      paymentMethod: method,
+      customerId: customer?.id || null
+    });
+
+    product.qty -= qty;
+
+    if (method === "credit") {
+      db.ledger.push({
+        id: uid(),
+        customerId: customer.id,
+        type: "credit",
+        amount: total,
+        saleId,
+        details: `${qty} × ${product.name}`,
+        date
+      });
+    }
+
+    save();
+    render();
+    renderUdhaar();
+    closeModal("saleModal");
+    toast(method === "credit"
+      ? `Udhaar of ${money(total)} recorded for ${customer.name}.`
+      : `${paymentLabel(method)} sale recorded successfully!`);
+  }, true);
+
+  // Payment method controls customer selection.
+  $("salePaymentMethod").addEventListener("change", () => {
+    const isCredit = $("salePaymentMethod").value === "credit";
+    $("saleCustomerWrap").classList.toggle("hidden", !isCredit);
+
+    if (isCredit) populateCustomers();
+  });
+
+  // Ensure the customer list is fresh when opening a sale.
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-open-sale]")) {
+      $("salePaymentMethod").value = "cash";
+      $("saleCustomerWrap").classList.add("hidden");
+      populateCustomers();
+    }
+
+    if (e.target.closest("[data-add-customer]")) {
+      $("customerForm").reset();
+      openModal("customerModal");
+      $("customerName").focus();
+    }
+
+    const historyButton = e.target.closest("[data-history]");
+    if (historyButton) renderHistory(historyButton.dataset.history);
+
+    const repayButton = e.target.closest("[data-repay]");
+    if (repayButton) openRepayment(repayButton.dataset.repay);
+  });
+
+  $("udhaarSearch").addEventListener("input", renderUdhaar);
+
+  // Extend the existing navigation and rendering functions.
+  const previousRender = render;
+  render = function () {
+    previousRender();
+    renderUdhaar();
+  };
+
+  const previousShowPage = showPage;
+  showPage = function (name) {
+    previousShowPage(name);
+    if (name === "udhaar") {
+      $("breadcrumbTitle").textContent = "Udhaar Khata";
+      renderUdhaar();
+    }
+  };
+
+  renderUdhaar();
+})();
+
+// DukaanMitra cash collection dashboard patch
+const previousDashboardRender = renderOverview;
+
+renderOverview = function () {
+  previousDashboardRender();
+
+  const today = todayKey();
+
+  const collectedSales = db.sales
+    .filter(s => s.date.slice(0, 10) === today && s.paymentMethod !== "credit")
+    .reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+  const repaymentsToday = (db.ledger || [])
+    .filter(x => x.type === "payment" && x.date.slice(0, 10) === today)
+    .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+
+  const totalOutstanding = (db.ledger || [])
+    .reduce((sum, x) =>
+      sum + (x.type === "credit" ? Number(x.amount || 0) : -Number(x.amount || 0)), 0);
+
+  $("moneyCollected").textContent = money(collectedSales + repaymentsToday);
+  $("dashboardUdhaar").textContent = money(Math.max(0, totalOutstanding));
+};
+
+renderOverview();
