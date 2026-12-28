@@ -24,7 +24,7 @@
 
   const paymentLabel = method =>
     method === "credit" ? "Udhaar" :
-    method === "upi" ? "UPI" : "Cash";
+      method === "upi" ? "UPI" : "Cash";
 
   function renderUdhaar() {
     const customers = db.customers;
@@ -44,18 +44,32 @@
     $("udhaarCustomersBody").innerHTML = rows.map(c => {
       const due = balance(c.id);
 
+      const phone = (c.phone || "").replace(/\D/g, "");
+      const whatsappPhone = phone.length === 10 ? "91" + phone : phone;
+
+      const message = `Namaste ${c.name}! Your outstanding Udhaar balance is ${money(due)}. Kindly clear your pending amount at your convenience. Thank you!`;
+
+      const whatsappButton =
+        due > 0 && whatsappPhone.length >= 11 && whatsappPhone.length <= 15
+          ? `<a class="row-action"
+           href="https://wa.me/${whatsappPhone}?text=${encodeURIComponent(message)}"
+           target="_blank"
+           rel="noopener noreferrer">WhatsApp reminder</a>`
+          : "";
+
       return `<tr>
-        <td><strong>${escapeHtml(c.name)}</strong></td>
-        <td>${escapeHtml(c.phone || "—")}</td>
-        <td><strong>${money(due)}</strong></td>
-        <td>
-          <div class="row-actions">
-            <button class="row-action" data-history="${c.id}">History</button>
-            <button class="row-action" data-repay="${c.id}"
-              ${due <= 0 ? "disabled" : ""}>Receive payment</button>
-          </div>
-        </td>
-      </tr>`;
+    <td><strong>${escapeHtml(c.name)}</strong></td>
+    <td>${escapeHtml(c.phone || "—")}</td>
+    <td><strong>${money(due)}</strong></td>
+    <td>
+      <div class="row-actions">
+        <button class="row-action" data-history="${c.id}">History</button>
+        <button class="row-action" data-repay="${c.id}"
+          ${due <= 0 ? "disabled" : ""}>Receive payment</button>
+        ${whatsappButton}
+      </div>
+    </td>
+  </tr>`;
     }).join("");
 
     if (selectedCustomerId) renderHistory(selectedCustomerId);
@@ -98,8 +112,8 @@
   function populateCustomers() {
     $("saleCustomer").innerHTML = db.customers.length
       ? db.customers.map(c =>
-          `<option value="${c.id}">${escapeHtml(c.name)} — ${money(balance(c.id))} due</option>`
-        ).join("")
+        `<option value="${c.id}">${escapeHtml(c.name)} — ${money(balance(c.id))} due</option>`
+      ).join("")
       : '<option value="">No customers registered</option>';
   }
 
