@@ -1,185 +1,147 @@
-# DukaanMitra AI
+# DukaanMitra AI 🇮🇳
+### Your Smart Digital Partner for Everyday Shop Management
 
-**Your shop, in control.**
+DukaanMitra AI is a simple, user-friendly digital shop management application designed to help small Indian retailers manage inventory, track sales, monitor customer credit (Udhaar), and understand their shop's business performance.
 
-DukaanMitra AI is a lightweight, multilingual shop-management dashboard designed for small Indian retailers, kirana stores and local shopkeepers. It helps shop owners manage inventory, record sales, track customer credit (Udhaar), monitor repayments and understand their business performance through a simple dashboard.
+It aims to make everyday shop management easier through a clean interface and practical tools built for local shopkeepers.
 
-## Key Features
+## 🚀 Features
 
-### 1. Business Overview Dashboard
-- Today's total sales and estimated gross profit.
-- Total products in stock.
-- Low-stock alerts for inventory management.
-- Money collected today through cash, UPI and customer repayments.
-- Total outstanding customer credit (Udhaar).
-- Weekly sales visualization.
+### 1. Dashboard & Business Overview
+- View total sales and business performance.
+- Monitor estimated gross profit.
+- Track inventory health.
+- Identify low-stock products.
+- View recent transactions.
+- Distinguish recorded sales from money actually collected and outstanding Udhaar.
 
 ### 2. Inventory Management
 - Add and manage products.
-- Track product names, quantities and buying/selling prices.
-- Automatically deduct stock when a sale is recorded.
-- Identify products with low stock.
-- Monitor inventory across the catalogue.
+- Record selling and buying prices.
+- Track available stock.
+- Set low-stock thresholds.
+- Monitor stock status.
+- Automatically update inventory after sales.
 
 ### 3. Sales Management
-- Record sales with product and quantity selection.
-- Support for Cash, UPI and Udhaar payment methods.
-- Automatic calculation of sale totals and estimated gross profit.
-- Automatic inventory deduction after successful sales.
-- Maintain a transaction history.
+- Record product sales.
+- Calculate sale totals automatically.
+- Support Cash, UPI, and Udhaar payment methods.
+- Automatically deduct sold quantities from inventory.
+- Maintain a sales transaction history.
+- Track estimated gross profit.
 
-### 4. Customer Credit Management — Udhaar Khata
-- Add and manage customers.
-- Store customer names and optional phone numbers.
-- Record credit sales against individual customers.
-- Automatically calculate outstanding customer balances.
+### 4. Udhaar Khata – Customer Credit Management
+- Register customers with their names and phone numbers.
+- Record credit sales against customers.
+- Track outstanding customer balances.
 - Record full or partial repayments.
-- Track repayment methods.
-- View customer-wise transaction history.
-- Monitor total outstanding credit and the number of customers with pending dues.
+- View individual customer transaction histories.
+- Monitor total outstanding credit.
 
-### 5. Business Assistant
-- A rule-based business assistant that answers questions using locally stored shop data.
-- Ask questions about daily earnings, product profitability and restocking.
-- Get simple business insights without manually calculating figures.
+### 5. WhatsApp Payment Reminders
+- Generate pre-filled WhatsApp payment reminders.
+- Include the customer's outstanding balance.
+- Open WhatsApp chat using the customer's phone number.
+- Let the shopkeeper review and manually send the reminder.
 
-### 6. Additional Features
-- English, Hindi and Bengali language selector.
-- Responsive interface for desktop and mobile.
-- Demo data and reset option.
-- Browser-based data persistence using localStorage.
+*Note: This uses WhatsApp click-to-chat links, not an automated WhatsApp Business API integration.*
 
-## Dashboard Accounting
+### 6. Downloadable PDF Statements
+- Generate printable customer account statements.
+- Include customer details and transaction history.
+- Display outstanding balances.
+- Save statements as PDF using the browser's Print → Save as PDF option.
 
-DukaanMitra AI separates sales from actual money collection to provide a clearer picture of business performance.
+### 7. DukaanMitra Assistant
+- Provides rule-based responses to common shop-related questions.
+- Helps users understand sales and inventory information.
+- Offers basic business insights using available shop data.
 
-| Metric | Meaning |
-|---|---|
-| Today's Sales | Total value of goods sold, including credit sales |
-| Estimated Gross Profit | Sales value minus estimated purchase cost |
-| Money Collected Today | Cash sales + UPI sales + customer repayments |
-| Udhaar Outstanding | Total pending customer credit |
+*Note: The current assistant uses predefined logic and is not connected to a generative AI API.*
 
-**Example:**
+## 🛠️ Technology Stack
 
-If a shop records ₹790 in sales, collects ₹740 and has ₹50 pending from customers:
+- **HTML5** – Application structure
+- **CSS3** – Styling and responsive interface
+- **JavaScript** – Application logic and interactions
+- **Browser Local Storage** – Local data persistence
+- **WhatsApp Click-to-Chat** – Payment reminder links
+- **Browser Print Functionality** – PDF statement generation
 
-- Total sales = ₹790
-- Money collected = ₹740
-- Outstanding Udhaar = ₹50
-
-This distinction helps shopkeepers understand the difference between selling goods and actually receiving money.
-
-## Technology Stack
-
-- **Frontend:** HTML5, CSS3, JavaScript
-- **Storage:** Browser localStorage
-- **Development:** Visual Studio Code / any code editor
-- **Version Control:** Git and GitHub
-- **Deployment:** Render Static Site
-
-No backend server, external API key, database installation or build process is required.
-
-## Run Locally
-
-DukaanMitra AI is a static website.
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/DRoy-005/dukaanmitra-ai.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd dukaanmitra-ai
-   ```
-
-3. Start a local server:
-
-   ```bash
-   python -m http.server 8000
-   ```
-
-4. Open the following URL in your browser:
-
-   ```text
-   http://localhost:8000
-   ```
-
-Alternatively, open `index.html` directly in a browser.
-
-## Deploy on Render
-
-1. Push the project to GitHub.
-2. Log in to [Render](https://render.com/).
-3. Select **New + → Static Site**.
-4. Connect your GitHub repository.
-5. Configure the deployment:
-
-   - **Build Command:** Leave blank (or use `echo "Static site"` if required).
-   - **Publish Directory:** `.`
-
-6. Click **Deploy Static Site**.
-7. Once deployment completes, open the generated public URL.
-
-## Demo Walkthrough
-
-The following steps demonstrate the main capabilities of DukaanMitra AI:
-
-1. Open the Overview dashboard to view sales, estimated profit, inventory and outstanding credit.
-2. Navigate to Inventory and add or edit a product.
-3. Record a sale and observe the automatic stock deduction.
-4. Select Cash or UPI to record a regular sale.
-5. Select Udhaar to record a credit sale against a registered customer.
-6. Open Udhaar Khata and add a customer.
-7. View customer-wise outstanding balances.
-8. Record a full or partial repayment.
-9. Open customer transaction history to review credit and repayment records.
-10. Return to Overview to compare total sales, money collected and outstanding Udhaar.
-11. Open the Business Assistant and ask questions such as:
-    - How much did I earn today?
-    - Which product is most profitable?
-    - What should I restock?
-12. Explore the language selector for Hindi and Bengali navigation labels.
-
-## Project Structure
+## 📂 Project Structure
 
 ```text
 dukaanmitra-ai/
 │
-├── index.html       # Main application interface
-├── style.css        # Application styling and responsive layout
-├── script.js        # Core application logic and business dashboard
-├── udhaar.js        # Customer credit and repayment management
-└── README.md        # Project documentation
+├── index.html
+├── style.css
+├── script.js
+├── udhaar.js
+└── README.md
 ```
 
-## Data Storage and Limitations
+## 💻 How to Run Locally
 
-- All application data is stored locally in the browser using `localStorage`.
-- Customer records, sales, inventory and Udhaar transactions are specific to the browser and device being used.
-- Data is not automatically synchronized across multiple devices or users.
-- The Business Assistant is deterministic and rule-based; it is not connected to an external generative AI model.
-- Estimated gross profit is calculated using saved buying and selling prices. It excludes rent, salaries, taxes, wastage and other operating expenses.
-- The language selector currently translates navigation labels; the main dashboard content remains in English.
-- This project is a hackathon prototype and is not intended to replace a production-grade accounting or POS system.
+1. Clone the repository:
 
-## Future Improvements
+```bash
+git clone https://github.com/DRoy-005/dukaanmitra-ai.git
+```
 
-- Cloud database and multi-device synchronization.
-- User authentication and role-based access.
-- Advanced business analytics and sales forecasting.
-- More comprehensive Hindi and Bengali translations.
-- Automated payment reminders for customers with pending dues.
-- Integration with digital payment services.
+2. Open the project folder:
+
+```bash
+cd dukaanmitra-ai
+```
+
+3. Open `index.html` in your browser.
+
+Alternatively, use the VS Code Live Server extension.
+
+## 💾 Data Storage
+
+DukaanMitra AI currently uses browser Local Storage to maintain shop data.
+
+- Data remains available in the same browser on the same device.
+- Clearing browser storage can remove saved application data.
+- Cloud synchronization and multi-device data sharing are not currently implemented.
+
+## 🎯 Problem We Aim to Solve
+
+Many small shopkeepers still depend on notebooks and manual calculations to manage inventory, sales, and customer credit.
+
+This can make it difficult to:
+- Keep accurate stock records.
+- Track daily sales and profits.
+- Remember customer credit balances.
+- Monitor repayments.
+- Understand overall shop performance.
+
+DukaanMitra AI brings these everyday operations together in one accessible digital workspace.
+
+## 🌟 Expected Impact
+
+- Reduce manual record-keeping.
+- Improve inventory visibility.
+- Make customer credit tracking easier.
+- Help shopkeepers monitor collections and outstanding payments.
+- Encourage digital adoption among small retailers.
+
+## 🔮 Future Improvements
+
 - AI-powered business recommendations.
+- Smart restocking suggestions.
+- Sales trend analysis and forecasting.
+- Cloud database and multi-device synchronization.
+- Automated WhatsApp Business API integration.
+- Advanced PDF reports and analytics.
+- Multi-language support for regional Indian languages.
 
-## Repository
+## 👨‍💻 Repository
 
 **GitHub:** https://github.com/DRoy-005/dukaanmitra-ai
 
 ---
 
-**DukaanMitra AI — Empowering local shopkeepers with simple digital tools.**
+**DukaanMitra AI – Helping India's local shops move towards smarter digital management. 🇮🇳**
